@@ -1,60 +1,249 @@
-<!-- <iframe> -->
-<div id='signature-div'></div>
-<script>
-    //----------INÍCIO DAS VARIAVEIS----------//
-    var key 			= "077468b6-fe9f-4713-bc2c-9acde53e800b";
-    var signer_disable_preview 	= "0";
-    var signer_email 		= "konarthur@gmail.com";
-    var signer_display_name 	= "Arthur"; //Opcional
-    var signer_documentation	= ""; //Opcional
-    var signer_birthday 	= "2007-08-08"; //Opcional
-    var signer_key_signer 	= ""; //Opcional
-    // sandbox.d4sign.com.br
-    var host			= "https://sandbox.d4sign.com.br/embed/viewblob";
-    var container 		= "signature-div";    
-    var width 			= '1025';
-    var height 			=  '500';
-    //----------FIM DAS VARIAVEIS----------//
-    window.onload = () => {
-        var canvas  =  document.getElementsByClassName('show-img-canvas')
-        canvas.width  = 1024;
-        canvas.height = 768;
-    }
-    var is_safari = navigator.userAgent.indexOf('Safari') > -1;
-    var is_chrome = navigator.userAgent.indexOf('Chrome') > -1;
-    if ((is_chrome) && (is_safari)) {is_safari = false;}  
-    if (is_safari) {
-        if (!document.cookie.match(/^(.*;)?\s*fixed\s*=\s*[^;]+(.*)?$/)) {
-            document.cookie = 'fixed=fixed; expires=Tue, 19 Jan 2038 03:14:07 UTC; path=/';
-            var url = document.URL;
-            var str = window.location.search;
-            var param = str.replace("?", "");
-            if (url.indexOf("?")>-1){
-                url = url.substr(0,url.indexOf("?"));
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D4Sign - Assinatura</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+        }
+        
+        #signature-div {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+        }
+        
+        #d4signIframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+        
+        /* Forçar renderização do canvas */
+        .show-img-canvas {
+            width: 100% !important;
+            height: auto !important;
+            max-width: 100% !important;
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            transform: translateZ(0); /* Força aceleração de hardware */
+            -webkit-transform: translateZ(0);
+        }
+        
+        /* Otimizações para WebView */
+        canvas {
+            image-rendering: -webkit-optimize-contrast;
+            image-rendering: optimize-contrast;
+            -ms-interpolation-mode: nearest-neighbor;
+            image-rendering: pixelated;
+            transform: translateZ(0);
+            -webkit-transform: translateZ(0);
+        }
+        
+        /* Loading indicator */
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 16px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div id='signature-div'>
+        <div class="loading" id="loading">Carregando documento...</div>
+    </div>
+    
+    <script>
+        //----------INÍCIO DAS VARIAVEIS----------//
+        var key = "077468b6-fe9f-4713-bc2c-9acde53e800b";
+        var signer_disable_preview = "0";
+        var signer_email = "konarthur@gmail.com";
+        var signer_display_name = "Arthur";
+        var signer_documentation = "";
+        var signer_birthday = "2007-08-08";
+        var signer_key_signer = "";
+        var host = "https://sandbox.d4sign.com.br/embed/viewblob";
+        var container = "signature-div";
+        var width = '100%';
+        var height = '100%';
+        //----------FIM DAS VARIAVEIS----------//
+
+        // Função para detectar WebView
+        function isWebView() {
+            const userAgent = navigator.userAgent || navigator.vendor || window.opera;
+            return /WebView|wv|Version.*Chrome/.test(userAgent);
+        }
+
+        // Função para otimizar canvas
+        function optimizeCanvas() {
+            setTimeout(() => {
+                var canvasElements = document.getElementsByTagName('canvas');
+                for (var i = 0; i < canvasElements.length; i++) {
+                    var canvas = canvasElements[i];
+                    canvas.style.width = '100%';
+                    canvas.style.height = 'auto';
+                    canvas.style.maxWidth = '100%';
+                    canvas.style.display = 'block';
+                    canvas.style.visibility = 'visible';
+                    canvas.style.opacity = '1';
+                    canvas.style.transform = 'translateZ(0)';
+                    canvas.style.webkitTransform = 'translateZ(0)';
+                    
+                    // Forçar redraw
+                    canvas.style.display = 'none';
+                    canvas.offsetHeight; // trigger reflow
+                    canvas.style.display = 'block';
+                }
+
+                var showImgCanvas = document.getElementsByClassName('show-img-canvas');
+                for (var j = 0; j < showImgCanvas.length; j++) {
+                    showImgCanvas[j].style.width = '100%';
+                    showImgCanvas[j].style.height = 'auto';
+                    showImgCanvas[j].style.maxWidth = '100%';
+                    showImgCanvas[j].style.display = 'block';
+                    showImgCanvas[j].style.visibility = 'visible';
+                    showImgCanvas[j].style.opacity = '1';
+                }
+            }, 2000);
+        }
+
+        window.onload = () => {
+            // Configurar canvas inicial
+            var canvas = document.getElementsByClassName('show-img-canvas');
+            for (var i = 0; i < canvas.length; i++) {
+                canvas[i].width = window.innerWidth || 1024;
+                canvas[i].height = window.innerHeight || 768;
             }
-            window.location.replace("https://secure.d4sign.com.br/embed/safari_fix?param="+param+'&r='+url);
+
+            // Criar iframe
+            createIframe();
+            
+            // Otimizar canvas após carregamento
+            optimizeCanvas();
+            
+            // Repetir otimização periodicamente para WebView
+            if (isWebView()) {
+                setInterval(optimizeCanvas, 3000);
+            }
+        };
+
+        function createIframe() {
+            var iframe = document.createElement("iframe");
+            
+            // Construir URL
+            var srcUrl = host + '/' + key + '?email=' + encodeURIComponent(signer_email) + 
+                        '&display_name=' + encodeURIComponent(signer_display_name) + 
+                        '&documentation=' + encodeURIComponent(signer_documentation) + 
+                        '&birthday=' + encodeURIComponent(signer_birthday) + 
+                        '&disable_preview=' + signer_disable_preview;
+            
+            if (signer_key_signer !== '') {
+                srcUrl += '&key_signer=' + encodeURIComponent(signer_key_signer);
+            }
+            
+            // Adicionar parâmetros para WebView
+            if (isWebView()) {
+                srcUrl += '&webview=1&mobile=1';
+            }
+            
+            iframe.setAttribute("src", srcUrl);
+            iframe.setAttribute("id", 'd4signIframe');
+            iframe.setAttribute("width", width);
+            iframe.setAttribute("height", height);
+            iframe.style.border = '0';
+            iframe.setAttribute("allow", 'geolocation');
+            iframe.setAttribute("sandbox", 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');
+            
+            // Adicionar eventos de carregamento
+            iframe.onload = function() {
+                document.getElementById('loading').style.display = 'none';
+                
+                // Forçar otimização após carregamento do iframe
+                setTimeout(optimizeCanvas, 1000);
+                setTimeout(optimizeCanvas, 3000);
+                setTimeout(optimizeCanvas, 5000);
+            };
+            
+            var cont = document.getElementById(container);
+            cont.appendChild(iframe);
         }
-    }
-    iframe = document.createElement("iframe");
-    if (signer_key_signer === ''){
-        iframe.setAttribute("src", host+'/'+key+'?email='+signer_email+'&display_name='+signer_display_name+'&documentation='+signer_documentation+'&birthday='+signer_birthday+'&disable_preview='+signer_disable_preview);
-    }else{
-        iframe.setAttribute("src", host+'/'+key+'?email='+signer_email+'&display_name='+signer_display_name+'&documentation='+signer_documentation+'&birthday='+signer_birthday+'&disable_preview='+signer_disable_preview+'&key_signer='+signer_key_signer);
-    }
-    iframe.setAttribute("id", 'd4signIframe');
-    iframe.setAttribute("width", width);
-    iframe.setAttribute("height", height);
-   
-    iframe.style.border = 0;
-    iframe.setAttribute("allow", 'geolocation');
-    var cont = document.getElementById(container);
-    cont.appendChild(iframe);
-    window.addEventListener("message", (event) => {
-        if (event.data === "signed") {
-            alert('ASSINADO');
+
+        // Detectar mudanças de orientação
+        window.addEventListener('orientationchange', function() {
+            setTimeout(optimizeCanvas, 500);
+        });
+
+        // Detectar redimensionamento
+        window.addEventListener('resize', function() {
+            setTimeout(optimizeCanvas, 500);
+        });
+
+        // Event listener para mensagens
+        window.addEventListener("message", (event) => {
+            console.log("Message received:", event.data);
+            
+            if (event.data === "signed") {
+                alert('DOCUMENTO ASSINADO COM SUCESSO!');
+                // Notificar o React Native
+                if (window.ReactNativeWebView) {
+                    window.ReactNativeWebView.postMessage(JSON.stringify({
+                        type: 'signed',
+                        message: 'Documento assinado com sucesso'
+                    }));
+                }
+            }
+            
+            if (event.data === "wrong-data") {
+                alert('DADOS INCORRETOS. VERIFIQUE AS INFORMAÇÕES.');
+                // Notificar o React Native
+                if (window.ReactNativeWebView) {
+                    window.ReactNativeWebView.postMessage(JSON.stringify({
+                        type: 'error',
+                        message: 'Dados incorretos'
+                    }));
+                }
+            }
+            
+            // Otimizar canvas quando houver mudanças
+            if (event.data === "document-loaded" || event.data === "canvas-updated") {
+                optimizeCanvas();
+            }
+        }, false);
+
+        // Função para comunicar com React Native
+        function notifyReactNative(type, data) {
+            if (window.ReactNativeWebView) {
+                window.ReactNativeWebView.postMessage(JSON.stringify({
+                    type: type,
+                    data: data
+                }));
+            }
         }
-        if (event.data === "wrong-data") {
-            alert('DADOS ERRADOS');
+
+        // Debug para WebView
+        if (isWebView()) {
+            console.log("WebView detectado - aplicando otimizações");
+            
+            // Interceptar erros
+            window.addEventListener('error', function(e) {
+                console.error('Erro:', e.error);
+                notifyReactNative('error', e.message);
+            });
         }
-    }, false);
-</script>
+    </script>
+</body>
+</html>
