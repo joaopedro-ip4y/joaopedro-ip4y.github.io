@@ -15,7 +15,11 @@
     var width 			= '1025';
     var height 			=  '500';
     //----------FIM DAS VARIAVEIS----------//
-    
+    window.onload = () => {
+        var canvas  =  document.getElementsByClassName('show-img-canvas')
+        canvas.width  = 1024;
+        canvas.height = 768;
+    }
     var is_safari = navigator.userAgent.indexOf('Safari') > -1;
     var is_chrome = navigator.userAgent.indexOf('Chrome') > -1;
     if ((is_chrome) && (is_safari)) {is_safari = false;}  
